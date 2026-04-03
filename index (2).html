@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Veinte Minutos — Novela gráfica periodística</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0e0f13;
+      --surface: #16181f;
+      --border: #2a2d38;
+      --orange: #e8681a;
+      --white: #f0ede6;
+      --grey: #6b7080;
+      --font-display: 'Playfair Display', serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+    header {
+      width: 100%;
+      max-width: 680px;
+      padding: 2rem 1.5rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .label {
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      color: var(--orange);
+      text-transform: uppercase;
+    }
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 8vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--white);
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      font-size: 0.7rem;
+      color: var(--grey);
+      letter-spacing: 0.1em;
+      margin-top: 0.2rem;
+    }
+    .viewer {
+      width: 100%;
+      max-width: 680px;
+      padding: 1.5rem 1.5rem 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.2rem;
+    }
+    .page-container {
+      width: 100%;
+      position: relative;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(232,104,26,0.06), 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .page-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .page-img.loaded { opacity: 1; }
+    .page-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+    .page-overlay.hidden { opacity: 0; }
+    .spinner {
+      width: 24px; height: 24px;
+      border: 2px solid var(--border);
+      border-top-color: var(--orange);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* DILIGENCIA */
+    .diligencia-page {
+      width: 100%;
+      display: none;
+      padding: 3rem 2.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      flex-direction: column;
+      gap: 2rem;
+      box-shadow: 0 0 60px rgba(232,104,26,0.06), 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .diligencia-page.visible { display: flex; }
+    .diligencia-vol {
+      font-size: 0.6rem;
+      color: var(--orange);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .diligencia-title {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      margin-top: -1rem;
+    }
+    .diligencia-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .diligencia-block-title {
+      font-size: 0.58rem;
+      letter-spacing: 0.2em;
+      color: var(--orange);
+      text-transform: uppercase;
+    }
+    .diligencia-block p {
+      font-size: 0.78rem;
+      line-height: 1.8;
+      color: var(--white);
+    }
+    .diligencia-block a {
+      color: var(--orange);
+      text-decoration: none;
+      word-break: break-all;
+      font-size: 0.68rem;
+    }
+    .diligencia-block a:hover { text-decoration: underline; }
+    .diligencia-nota {
+      font-size: 0.66rem;
+      color: var(--grey);
+      line-height: 1.9;
+      border-top: 1px solid var(--border);
+      padding-top: 1.5rem;
+      font-style: italic;
+    }
+
+    /* CONTROLES */
+    .controls {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.8rem 0;
+      gap: 1rem;
+    }
+    .btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
+      padding: 0.6rem 1.2rem;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.18s ease;
+      flex-shrink: 0;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--orange); color: var(--orange); }
+    .btn:disabled { opacity: 0.2; cursor: default; }
+    .page-counter {
+      font-size: 0.65rem;
+      color: var(--grey);
+      letter-spacing: 0.15em;
+      text-align: center;
+      flex: 1;
+    }
+    .page-counter span { color: var(--orange); font-weight: 600; }
+
+    /* MINIATURAS */
+    .thumbnails {
+      width: 100%;
+      max-width: 680px;
+      padding: 0 1.5rem 1rem;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .thumbnails::-webkit-scrollbar { display: none; }
+    .thumb {
+      flex-shrink: 0;
+      width: 52px;
+      height: 70px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      opacity: 0.5;
+      transition: opacity 0.18s, border-color 0.18s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .thumb:hover { opacity: 0.8; }
+    .thumb.active { border-color: var(--orange); opacity: 1; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-text {
+      font-size: 0.42rem;
+      color: var(--orange);
+      text-align: center;
+      letter-spacing: 0.06em;
+      padding: 0.3rem;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    footer {
+      width: 100%;
+      max-width: 680px;
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+      margin-top: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-label { font-size: 0.6rem; color: var(--grey); letter-spacing: 0.12em; text-transform: uppercase; }
+    .vol { font-family: var(--font-display); font-size: 0.85rem; color: var(--orange); }
+    .hint { font-size: 0.58rem; color: var(--grey); letter-spacing: 0.1em; text-align: center; padding: 0.4rem 0 0.8rem; opacity: 0.6; }
+
+    .page-container.flip-out { animation: flipOut 0.18s ease forwards; }
+    .page-container.flip-in  { animation: flipIn  0.18s ease forwards; }
+    @keyframes flipOut { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(0.97); } }
+    @keyframes flipIn  { from { opacity:0; transform:scale(0.97); } to { opacity:1; transform:scale(1); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="label">Novelas gráficas periodísticas · Vol. 2</div>
+  <h1>Veinte Minutos</h1>
+  <div class="subtitle">Una novela gráfica periodística para público juvenil</div>
+</header>
+
+<div class="viewer">
+
+  <div class="page-container" id="pageContainer">
+    <img class="page-img" id="pageImg" src="" alt="Página" />
+    <div class="page-overlay" id="pageOverlay"><div class="spinner"></div></div>
+  </div>
+
+  <div class="diligencia-page" id="diligenciaPage">
+    <div class="diligencia-vol">Novelas gráficas periodísticas · Vol. 2</div>
+    <div class="diligencia-title">Veinte Minutos</div>
+
+    <div class="diligencia-block">
+      <div class="diligencia-block-title">Guion y adaptación gráfica</div>
+      <p>Elaborados a partir del artículo de opinión:</p>
+      <p><em>"El surrealista discurso de Trump sobre Irán no arrojó luz sobre sus objetivos"</em><br/>
+      <strong>Kenneth Roth</strong><br/>
+      Publicado en <em>The Guardian</em> · 2 de abril de 2026</p>
+      <a href="https://www.theguardian.com/commentisfree/2026/apr/02/trump-iran-speech-reaction" target="_blank">
+        theguardian.com/commentisfree/2026/apr/02/trump-iran-speech-reaction
+      </a>
+      <p>Kenneth Roth es ex director ejecutivo de Human Rights Watch.</p>
+    </div>
+
+    <div class="diligencia-block">
+      <div class="diligencia-block-title">Ilustraciones</div>
+      <p>Estilo: línea clara.</p>
+    </div>
+
+    <div class="diligencia-block">
+      <div class="diligencia-block-title">Edición y dirección editorial</div>
+      <p>PodcastIAyEducación · 2026</p>
+    </div>
+
+    <p class="diligencia-nota">Esta novela gráfica es un material educativo sin ánimo de lucro. Reproduce, con fines pedagógicos, hechos verificables documentados en la fuente indicada. Las frases atribuidas a Donald Trump en las viñetas están tomadas literalmente del artículo citado.</p>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="btnPrev" onclick="changePage(-1)">← Anterior</button>
+    <div class="page-counter">Página <span id="currentNum">1</span> de <span id="totalNum">8</span></div>
+    <button class="btn" id="btnNext" onclick="changePage(1)">Siguiente →</button>
+  </div>
+
+</div>
+
+<div class="thumbnails" id="thumbsContainer"></div>
+<div class="hint">Flechas del teclado para navegar · Desliza en pantalla táctil</div>
+
+<footer>
+  <div class="footer-label">© 2026 · Novelas gráficas periodísticas</div>
+  <div class="vol">Vol. 2</div>
+</footer>
+
+<script>
+  const pages = [
+    { type:'img',  src:'portada 20 m.png',       label:'Portada'   },
+    { type:'img',  src:'pagina 1 20m.png',        label:'Pág. 1'    },
+    { type:'img',  src:'pagina 2 20m.png',        label:'Pág. 2'    },
+    { type:'img',  src:'pagina 3 20m.png',        label:'Pág. 3'    },
+    { type:'img',  src:'pagina 4 20m.png',        label:'Pág. 4'    },
+    { type:'img',  src:'pagina 5 20m.png',        label:'Pág. 5'    },
+    { type:'html', src:null,                       label:'Créditos'  },
+    { type:'img',  src:'contraportada 20 m.png',  label:'Contra'    },
+  ];
+
+  let current = 0;
+  const imgEl      = document.getElementById('pageImg');
+  const overlay    = document.getElementById('pageOverlay');
+  const container  = document.getElementById('pageContainer');
+  const diligencia = document.getElementById('diligenciaPage');
+  const btnPrev    = document.getElementById('btnPrev');
+  const btnNext    = document.getElementById('btnNext');
+  const currentNum = document.getElementById('currentNum');
+  const totalNum   = document.getElementById('totalNum');
+  const thumbsCont = document.getElementById('thumbsContainer');
+
+  totalNum.textContent = pages.length;
+
+  pages.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'thumb' + (i === 0 ? ' active' : '');
+    div.title = p.label;
+    div.onclick = () => goTo(i);
+    if (p.type === 'img') {
+      const tImg = document.createElement('img');
+      tImg.src = p.src; tImg.alt = p.label;
+      div.appendChild(tImg);
+    } else {
+      const txt = document.createElement('div');
+      txt.className = 'thumb-text';
+      txt.textContent = p.label;
+      div.appendChild(txt);
+    }
+    thumbsCont.appendChild(div);
+  });
+
+  function updateThumbs() {
+    document.querySelectorAll('.thumb').forEach((t,i) => t.classList.toggle('active', i === current));
+    thumbsCont.children[current]?.scrollIntoView({ behavior:'smooth', inline:'center', block:'nearest' });
+  }
+
+  function showPage(index) {
+    const page = pages[index];
+    if (page.type === 'html') {
+      container.style.display = 'none';
+      diligencia.classList.add('visible');
+    } else {
+      diligencia.classList.remove('visible');
+      container.style.display = 'block';
+      imgEl.classList.remove('loaded');
+      overlay.classList.remove('hidden');
+      imgEl.src = page.src;
+      imgEl.onload  = () => { overlay.classList.add('hidden'); imgEl.classList.add('loaded'); };
+      imgEl.onerror = () => { overlay.classList.add('hidden'); imgEl.classList.add('loaded'); };
+    }
+    currentNum.textContent = index + 1;
+    btnPrev.disabled = index === 0;
+    btnNext.disabled = index === pages.length - 1;
+    updateThumbs();
+  }
+
+  function goTo(index) {
+    if (index < 0 || index >= pages.length) return;
+    current = index;
+    container.classList.add('flip-out');
+    setTimeout(() => {
+      container.classList.remove('flip-out');
+      container.classList.add('flip-in');
+      showPage(current);
+      setTimeout(() => container.classList.remove('flip-in'), 200);
+    }, 150);
+  }
+
+  function changePage(dir) { goTo(current + dir); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key==='ArrowRight'||e.key==='ArrowDown') changePage(1);
+    if (e.key==='ArrowLeft' ||e.key==='ArrowUp')   changePage(-1);
+  });
+
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive:true });
+  document.addEventListener('touchend',   e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) changePage(dx < 0 ? 1 : -1);
+  }, { passive:true });
+
+  showPage(0);
+</script>
+</body>
+</html>
